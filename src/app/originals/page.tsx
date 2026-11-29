@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { ArtworkPhotos } from "@/components/artwork/ArtworkPhotos";
+import { getRoomPhoto } from "@/lib/room-photos";
 import { getPublicArtworks } from "@/lib/blob-store";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { FreeShippingTag } from "@/components/shipping/FreeShippingBadge";
@@ -34,23 +35,14 @@ export default async function OriginalsPage() {
           <div className="columns-1 md:columns-2 lg:columns-3 gap-8 space-y-8">
             {originals.map((art) => (
               <div key={art.id} className="break-inside-avoid group">
-                <div
-                  className="relative overflow-hidden bg-sand/30"
-                  style={{ aspectRatio: art.width + "/" + art.height }}
-                >
-                  <Image
-                    src={art.imageUrl}
-                    alt={art.title}
-                    fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  />
-                  {art.status === "sold" && (
-                    <div className="absolute top-3 right-3 bg-coral text-pearl text-xs px-3 py-1 uppercase tracking-wider">
-                      Sold
-                    </div>
-                  )}
-                </div>
+                <ArtworkPhotos
+                  title={art.title}
+                  imageUrl={art.imageUrl}
+                  width={art.width}
+                  height={art.height}
+                  sold={art.status === "sold"}
+                  roomPhoto={getRoomPhoto(art.imageUrl)}
+                />
                 <div className="mt-3 mb-2 flex items-start justify-between gap-3">
                   <div>
                     <h3 className="text-ocean-deep font-light text-lg">{art.title}</h3>
