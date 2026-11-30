@@ -71,7 +71,7 @@ export default async function MarketPage() {
                     <p className="text-ocean-deep/60 text-sm">{art.medium}</p>
                     {art.price && art.status !== "sold" ? (
                       <p className="text-turquoise text-sm mt-1">
-                        ${art.price.toLocaleString()}
+                        ${(art.price / 100).toLocaleString()}
                       </p>
                     ) : null}
                   </div>
