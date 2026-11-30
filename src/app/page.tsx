@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { ArtworkPhotos } from "@/components/artwork/ArtworkPhotos";
+import { getRoomPhoto } from "@/lib/room-photos";
 import Link from "next/link";
 import { getPublicArtworks } from "@/lib/blob-store";
 import { EmailSignup } from "@/components/EmailSignup";
@@ -76,23 +78,14 @@ export default async function HomePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {gallery.map((artwork) => (
                 <div key={artwork.id} className="group">
-                  <Link href="/originals" className="block">
-                    <div className="relative overflow-hidden bg-pearl">
-                      <Image
-                        src={artwork.imageUrl}
-                        alt={artwork.title}
-                        width={artwork.width}
-                        height={artwork.height}
-                        className="w-full h-auto transition-transform duration-500 group-hover:scale-105"
-                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      />
-                      {artwork.status === "sold" && (
-                        <div className="absolute top-3 right-3 bg-coral text-pearl text-xs px-3 py-1 uppercase tracking-wider">
-                          Sold
-                        </div>
-                      )}
-                    </div>
-                  </Link>
+                  <ArtworkPhotos
+                    title={artwork.title}
+                    imageUrl={artwork.imageUrl}
+                    width={artwork.width}
+                    height={artwork.height}
+                    sold={artwork.status === "sold"}
+                    roomPhoto={getRoomPhoto(artwork.imageUrl)}
+                  />
                   <div className="mt-4 flex items-start justify-between gap-3">
                     <div>
                       <Link href="/originals">

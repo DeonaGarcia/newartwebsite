@@ -29,7 +29,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (subtotal > 0) {
       // Hawaii GET Hawaii sales tax 4.5%
-      setTaxAmount(Math.round(subtotal * 0.045;
+      setTaxAmount(Math.round(subtotal * 0.045));
     }
   }, [subtotal]);
 
