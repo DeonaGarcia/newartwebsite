@@ -44,7 +44,7 @@ export interface CartContextValue {
   subtotal: number;
   isOpen: boolean;
   isLoading: boolean;
-  addItem: (productId: string) => void;
+  addItem: (productId: string, details?: Omit<CartItem, "productId" | "quantity">) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;

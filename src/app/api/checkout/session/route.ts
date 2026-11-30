@@ -6,6 +6,7 @@ import { db } from "@/lib/db/client";
 import { productShipping } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { v4 as uuid } from "uuid";
+import { findPrintVariant, isPrintfulProductId } from "@/lib/printful/catalog";
 
 /**
  * POST /api/checkout/session
@@ -32,9 +33,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Resolve prices from database
+    // Resolve prices from database (originals) or Printful (prints)
     const priceMap: Record<string, number> = {};
+    const printDetails: Record<string, { title: string; imageUrl: string }> = {};
     for (const item of items) {
+      if (isPrintfulProductId(item.productId)) {
+        const found = await findPrintVariant(item.productId);
+        if (!found) {
+          return NextResponse.json(
+            { error: `Print not available: ${item.productId}` },
+            { status: 400 }
+          );
+        }
+        priceMap[item.productId] = found.variant.price;
+        printDetails[item.productId] = {
+          title: `${found.product.name} (${found.variant.label})`,
+          imageUrl: found.variant.imageUrl,
+        };
+        continue;
+      }
+
       const [shipping] = await db
         .select()
         .from(productShipping)
@@ -51,7 +69,21 @@ export async function POST(req: NextRequest) {
     }
 
     // Build cart items with prices
-    const resolvedItems = resolveCartItems(items, priceMap);
+    const resolvedItems = [
+      ...resolveCartItems(
+        items.filter((i: { productId: string }) => !isPrintfulProductId(i.productId)),
+        priceMap
+      ),
+      ...items
+        .filter((i: { productId: string }) => isPrintfulProductId(i.productId))
+        .map((i: { productId: string; quantity: number }) => ({
+          productId: i.productId,
+          quantity: i.quantity,
+          price: priceMap[i.productId],
+          type: "print" as const,
+          ...printDetails[i.productId],
+        })),
+    ];
     const subtotal = resolvedItems.reduce(
       (sum, i) => sum + i.price * i.quantity,
       0

@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import { artworks } from "@/lib/artworks";
 import type { CartItem, CartContextValue } from "@/lib/types/cart";
+import { isPrintfulProductId } from "@/lib/printful/ids";
 
 const STORAGE_KEY = "dh_cart";
 
@@ -30,8 +31,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (stored) {
         const parsed = JSON.parse(stored) as CartItem[];
         // Validate items still exist in artworks
-        const valid = parsed.filter((item) =>
-          artworks.some((a) => a.id === item.productId)
+        const valid = parsed.filter(
+          (item) =>
+            isPrintfulProductId(item.productId) ||
+            artworks.some((a) => a.id === item.productId)
         );
         setItems(valid);
       }
@@ -49,15 +52,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items, isLoading]);
 
   const addItem = useCallback(
-    (productId: string) => {
+    (productId: string, details?: Omit<CartItem, "productId" | "quantity">) => {
+      // Printful prints carry their own details (title, image, price)
       const artwork = artworks.find((a) => a.id === productId);
-      if (!artwork) return;
+      const info = details
+        ? details
+        : artwork
+        ? {
+            title: artwork.title,
+            imageUrl: `/art/${artwork.file}`,
+            price: 0, // will be resolved from DB at checkout
+            type: artwork.type,
+          }
+        : null;
+      if (!info) return;
 
       setItems((prev) => {
         const existing = prev.find((i) => i.productId === productId);
 
         // Originals are one-of-a-kind — can't add more than 1
-        if (existing && artwork.type === "original") return prev;
+        if (existing && info.type === "original") return prev;
 
         if (existing) {
           return prev.map((i) =>
@@ -69,14 +83,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
         return [
           ...prev,
-          {
-            productId,
-            quantity: 1,
-            title: artwork.title,
-            imageUrl: `/art/${artwork.file}`,
-            price: 0, // will be resolved from DB at checkout
-            type: artwork.type,
-          },
+          { productId, quantity: 1, ...info },
         ];
       });
 
