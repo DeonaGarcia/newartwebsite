@@ -7,6 +7,12 @@ import { artworks } from "@/lib/artworks";
 import { sendOrderConfirmationEmail, sendAdminOrderAlert } from "@/lib/services/email";
 import { v4 as uuid } from "uuid";
 import type Stripe from "stripe";
+import {
+  createPrintfulOrder,
+  findPrintVariant,
+  isPrintfulProductId,
+  syncVariantIdFrom,
+} from "@/lib/printful/catalog";
 
 /**
  * POST /api/webhooks/stripe
@@ -70,6 +76,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       : {
           name: session.customer_details?.name || "",
           line1: "",
+          line2: "",
           city: "",
           state: "",
           postalCode: "",
@@ -108,6 +115,20 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     }> = [];
 
     for (const item of itemsData) {
+      if (isPrintfulProductId(item.pid)) {
+        const found = await findPrintVariant(item.pid);
+        enrichedItems.push({
+          productId: item.pid,
+          title: found
+            ? `${found.product.name} (${found.variant.label})`
+            : item.pid,
+          imageUrl: found?.variant.imageUrl ?? "",
+          quantity: item.qty,
+          unitPrice: found?.variant.price ?? 0,
+        });
+        continue;
+      }
+
       const artwork = artworks.find((a) => a.id === item.pid);
       const [shipping] = await db
         .select()
@@ -138,6 +159,33 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     }
 
     console.log(`Order created: ${orderId} for session ${session.id}`);
+
+    // Send print items to Printful. A failure here is logged and doesn't
+    // undo the order; it can be placed by hand in Printful.
+    const printItems = itemsData
+      .map((i) => ({ syncVariantId: syncVariantIdFrom(i.pid), quantity: i.qty }))
+      .filter((i): i is { syncVariantId: number; quantity: number } => i.syncVariantId !== null);
+    if (printItems.length > 0) {
+      try {
+        const pfOrder = await createPrintfulOrder({
+          externalId: orderId,
+          recipient: {
+            name: shippingAddress.name,
+            address1: shippingAddress.line1,
+            address2: shippingAddress.line2 || undefined,
+            city: shippingAddress.city,
+            state_code: shippingAddress.state,
+            country_code: shippingAddress.country,
+            zip: shippingAddress.postalCode,
+            email: session.customer_details?.email || undefined,
+          },
+          items: printItems,
+        });
+        console.log(`Printful order ${pfOrder.id} (${pfOrder.status}) for ${orderId}`);
+      } catch (pfErr) {
+        console.error(`Printful order failed for ${orderId} (place it by hand):`, pfErr);
+      }
+    }
 
     // Send order emails. Never let email failure break order processing —
     // the order is already committed above.
