@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { put } from "@vercel/blob";
 import { isAuthenticated } from "@/lib/auth";
+import { getArtKV, kvPutFile } from "@/lib/kv-store";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,12 @@ export async function POST(req: NextRequest) {
 
     const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
     const filename = `artworks/${Date.now()}.${ext}`;
+
+    const kv = await getArtKV();
+    if (kv) {
+          const url = await kvPutFile(kv, filename, file);
+          return NextResponse.json({ url, filename });
+        }
 
     const blob = await put(filename, file, {
           access: "public",
