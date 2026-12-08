@@ -1,6 +1,14 @@
 import { put, del, list } from "@vercel/blob";
 import type { Artwork } from "./types";
 import { artworks as staticArtworks } from "./artworks";
+import {
+  getArtKV,
+  kvGetText,
+  kvPutText,
+  kvList,
+  kvPutFile,
+  kvDeleteByUrl,
+} from "./kv-store";
 
 const METADATA_KEY = "artworks/metadata.json";
 const BACKUPS_PREFIX = "artworks/backups/";
@@ -24,6 +32,14 @@ function fallbackArtworks(): Artwork[] {
 
 export async function getArtworksWithMeta(): Promise<{ artworks: Artwork[]; etag?: string }> {
   try {
+    const kv = await getArtKV();
+    if (kv) {
+      const saved = await kvGetText(kv, METADATA_KEY);
+      if (!saved) return { artworks: fallbackArtworks() };
+      const data: Artwork[] = JSON.parse(saved.text);
+      if (!data || data.length === 0) return { artworks: fallbackArtworks() };
+      return { artworks: data.sort((a, b) => a.order - b.order), etag: saved.etag };
+    }
     const { blobs } = await list({ prefix: METADATA_KEY });
     if (blobs.length === 0) return { artworks: fallbackArtworks() };
     // Cache-bust with the blob's own upload timestamp so a stale CDN edge
@@ -44,6 +60,21 @@ export async function getArtworks(): Promise<Artwork[]> {
 }
 
 export async function saveArtworks(artworks: Artwork[], ifMatch?: string): Promise<void> {
+  const kv = await getArtKV();
+  if (kv) {
+    try {
+      const previous = await kvGetText(kv, METADATA_KEY);
+      if (previous) {
+        const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+        await kvPutText(kv, `${BACKUPS_PREFIX}${timestamp}.json`, previous.text);
+      }
+    } catch {
+      // Backup is a safety net, not a requirement for saving.
+    }
+    await kvPutText(kv, METADATA_KEY, JSON.stringify(artworks, null, 2), ifMatch);
+    return;
+  }
+
   // Snapshot whatever is currently live before overwriting it, so a bad
   // save (wrong price, wiped title, accidental delete) is recoverable.
   // Best-effort only — a backup failure must never block the real save.
@@ -76,6 +107,11 @@ export async function saveArtworks(artworks: Artwork[], ifMatch?: string): Promi
 export async function listArtworkBackups(): Promise<
   { pathname: string; uploadedAt: Date; url: string }[]
 > {
+  const kv = await getArtKV();
+  if (kv) {
+    const backups = await kvList(kv, BACKUPS_PREFIX);
+    return backups.sort((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime());
+  }
   const { blobs } = await list({ prefix: BACKUPS_PREFIX });
   return blobs
     .map((b) => ({ pathname: b.pathname, uploadedAt: b.uploadedAt, url: b.url }))
@@ -83,6 +119,15 @@ export async function listArtworkBackups(): Promise<
 }
 
 export async function restoreArtworkBackup(pathname: string): Promise<void> {
+  const kv = await getArtKV();
+  if (kv) {
+    const backup = await kvGetText(kv, pathname);
+    if (!backup || !pathname.startsWith(BACKUPS_PREFIX)) {
+      throw new Error(`Backup not found: ${pathname}`);
+    }
+    await kvPutText(kv, METADATA_KEY, backup.text);
+    return;
+  }
   const { blobs } = await list({ prefix: BACKUPS_PREFIX });
   const match = blobs.find((b) => b.pathname === pathname);
   if (!match) throw new Error(`Backup not found: ${pathname}`);
@@ -101,6 +146,11 @@ export async function uploadImage(
   file: File,
   filename: string
 ): Promise<{ url: string; width: number; height: number }> {
+  const kv = await getArtKV();
+  if (kv) {
+    const url = await kvPutFile(kv, `artworks/${filename}`, file);
+    return { url, width: 0, height: 0 };
+  }
   const blob = await put(`artworks/${filename}`, file, {
     access: "public",
     addRandomSuffix: false,
@@ -111,6 +161,11 @@ export async function uploadImage(
 
 export async function deleteImage(url: string): Promise<void> {
   try {
+    const kv = await getArtKV();
+    if (kv) {
+      await kvDeleteByUrl(kv, url);
+      return;
+    }
     await del(url);
   } catch {
     // Image may already be deleted

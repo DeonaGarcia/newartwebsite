@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAuthenticated } from "@/lib/auth";
 import { getArtworksWithMeta, saveArtworks, deleteImage } from "@/lib/blob-store";
 import { BlobPreconditionFailedError } from "@vercel/blob";
+import { StorageConflictError } from "@/lib/kv-store";
 import type { Artwork } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ async function withRetry<T>(
       await saveArtworks(outcome.artworks, etag);
       return outcome.result;
     } catch (err) {
-      if (err instanceof BlobPreconditionFailedError && attempt < maxAttempts - 1) {
+      if ((err instanceof BlobPreconditionFailedError || err instanceof StorageConflictError) && attempt < maxAttempts - 1) {
         continue;
       }
       throw err;
