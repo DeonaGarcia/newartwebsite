@@ -4,6 +4,7 @@ export const metadata: Metadata = {
   title: "Contact",
   description:
     "Get in touch with Deona Hawaii for commissions, prints, or inquiries.",
+  alternates: { canonical: "/contact" },
 };
 
 export default function ContactPage() {

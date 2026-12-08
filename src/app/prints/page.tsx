@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Art Prints",
   description:
     "Shop fine art prints by Deona Hawaii Art, reproductions of original paintings inspired by the islands.",
+  alternates: { canonical: "/prints" },
 };
 
 export default async function PrintsPage() {

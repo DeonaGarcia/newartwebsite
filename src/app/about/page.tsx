@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "About",
   description:
     "Deona Garcia is a fine artist based in Hawaii, creating original paintings inspired by island life, volcanoes, and the ocean.",
+  alternates: { canonical: "/about" },
 };
 
 const aboutPhotos = [

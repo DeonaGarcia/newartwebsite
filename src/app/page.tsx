@@ -10,9 +10,10 @@ import { AddToCartButton } from "@/components/cart/AddToCartButton";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Deona Hawaii Art | Original Fine Art",
+  title: { absolute: "Deona Hawaii Art | Original Fine Art" },
   description:
     "Original fine art inspired by the beauty of Hawaii. Paintings and prints by Deona Garcia.",
+  alternates: { canonical: "/" },
 };
 
 export default async function HomePage() {

@@ -4,6 +4,7 @@ import { getRoomPhoto } from "@/lib/room-photos";
 import { getPublicArtworks } from "@/lib/blob-store";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { FreeShippingTag } from "@/components/shipping/FreeShippingBadge";
+import { SITE_URL, absoluteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -11,13 +12,55 @@ export const metadata: Metadata = {
   title: "Original Paintings",
   description:
     "Browse original paintings by Deona Hawaii Art, inspired by the islands.",
+  alternates: { canonical: "/originals" },
 };
 
 export default async function OriginalsPage() {
   const originals = await getPublicArtworks("original");
 
+  // Lets Google show each painting with its price and whether it's still available.
+  const productData = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Original Paintings by Deona Garcia",
+    url: `${SITE_URL}/originals`,
+    itemListElement: originals.map((art, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      item: {
+        "@type": "Product",
+        name: art.title.trim(),
+        image: absoluteUrl(art.imageUrl),
+        description: (art.description || art.medium || "Original painting").trim(),
+        brand: { "@type": "Brand", name: "Deona Hawaii Art" },
+        ...(art.price
+          ? {
+              offers: {
+                "@type": "Offer",
+                url: `${SITE_URL}/originals`,
+                priceCurrency: "USD",
+                price: (art.price / 100).toFixed(2),
+                availability:
+                  art.status === "available"
+                    ? "https://schema.org/InStock"
+                    : "https://schema.org/SoldOut",
+              },
+            }
+          : {}),
+      },
+    })),
+  };
+
   return (
     <section className="py-20 px-6 bg-sand-light">
+      {originals.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(productData).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <p className="font-body text-xs font-semibold uppercase tracking-[0.3em] text-turquoise-deep mb-3">
