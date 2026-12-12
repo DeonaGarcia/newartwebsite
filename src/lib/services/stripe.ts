@@ -1,3 +1,4 @@
+import { absoluteUrl } from "@/lib/site-url";
 import Stripe from "stripe";
 
 /**
@@ -48,7 +49,7 @@ export async function createCheckoutSession(params: {
           name: item.title,
           images: item.imageUrl.startsWith("http")
             ? [item.imageUrl]
-            : [`${process.env.NEXT_PUBLIC_SITE_URL || "https://newartwebsite.vercel.app"}${item.imageUrl}`],
+            : [absoluteUrl(item.imageUrl)],
         },
         unit_amount: item.unitPrice,
       },
