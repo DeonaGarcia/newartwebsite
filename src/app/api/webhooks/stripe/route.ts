@@ -4,6 +4,7 @@ import { db } from "@/lib/db/client";
 import { orders, orderItems, productShipping } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { artworks } from "@/lib/artworks";
+import { getArtworks } from "@/lib/blob-store";
 import { sendOrderConfirmationEmail, sendAdminOrderAlert } from "@/lib/services/email";
 import { v4 as uuid } from "uuid";
 import type Stripe from "stripe";
@@ -107,7 +108,9 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       unitPrice: number;
     }> = [];
 
+    const liveArt = await getArtworks().catch(() => []);
     for (const item of itemsData) {
+      const live = liveArt.find((a) => a.id === item.pid);
       const artwork = artworks.find((a) => a.id === item.pid);
       const [shipping] = await db
         .select()
@@ -117,10 +120,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
       enrichedItems.push({
         productId: item.pid,
-        title: artwork?.title || item.pid,
-        imageUrl: artwork ? `/art/${artwork.file}` : "",
+        title: live?.title || artwork?.title || item.pid,
+        imageUrl: live?.imageUrl || (artwork ? `/art/${artwork.file}` : ""),
         quantity: item.qty,
-        unitPrice: shipping?.price ?? 0,
+        unitPrice: shipping?.price || live?.price || 0,
       });
     }
 
