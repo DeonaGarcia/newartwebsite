@@ -25,7 +25,7 @@ export interface ShippingOverride {
 // ─── Origin address (Deona's studio in Hawaii) ───────────────────
 export const ORIGIN_ADDRESS = {
   name: "Deona Hawaii",
-  street1: process.env.ORIGIN_STREET1 || "",
+  street1: process.env.ORIGIN_STREET1 || process.env.ORIGIN_STREET || "",
   city: process.env.ORIGIN_CITY || "",
   state: "HI",
   zip: process.env.ORIGIN_ZIP || "",

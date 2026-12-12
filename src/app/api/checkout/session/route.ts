@@ -6,6 +6,7 @@ import { db } from "@/lib/db/client";
 import { productShipping } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { v4 as uuid } from "uuid";
+import { quoteShipping } from "@/lib/shipping/quote";
 
 /**
  * POST /api/checkout/session
@@ -19,18 +20,27 @@ import { v4 as uuid } from "uuid";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { items, shippingCost, shippingMethod } = body;
+    const { items, address } = body;
 
     if (!items || items.length === 0) {
       return NextResponse.json({ error: "Cart items required" }, { status: 400 });
     }
 
-    if (shippingCost === undefined || !shippingMethod) {
+    if (!address?.postalCode || !address?.country) {
       return NextResponse.json(
-        { error: "Shipping cost and method required" },
+        { error: "Shipping address required" },
         { status: 400 }
       );
     }
+
+    // Price shipping on the server so the amount can't be changed in the browser.
+    const quote = await quoteShipping(items, address);
+    if (quote.blocked) {
+      return NextResponse.json({ error: quote.reason }, { status: 400 });
+    }
+    const shippingCost = quote.shippingCost;
+    const shippingMethod = quote.shippingLabel;
+    const shippingCountry = String(address.country).trim().toUpperCase().slice(0, 2);
 
     // Resolve prices from database
     const priceMap: Record<string, number> = {};
@@ -72,6 +82,7 @@ export async function POST(req: NextRequest) {
       })),
       shippingCost,
       shippingMethod,
+      shippingCountry,
       taxAmount: tax.taxAmount,
       successUrl: `${baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${baseUrl}/checkout?cancelled=true`,

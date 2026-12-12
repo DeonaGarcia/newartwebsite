@@ -31,6 +31,7 @@ export async function createCheckoutSession(params: {
   }>;
   shippingCost: number; // cents
   shippingMethod: string;
+  shippingCountry?: string; // ISO 2-letter, defaults to US
   taxAmount: number; // cents
   customerEmail?: string;
   successUrl: string;
@@ -90,7 +91,9 @@ export async function createCheckoutSession(params: {
     cancel_url: params.cancelUrl,
     metadata: params.metadata,
     shipping_address_collection: {
-      allowed_countries: ["US"],
+      allowed_countries: [
+        (params.shippingCountry || "US") as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry,
+      ],
     },
     payment_method_types: ["card"],
   });

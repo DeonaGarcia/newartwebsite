@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { US_STATES } from "@/lib/config/shipping";
+import { US_STATES, CHECKOUT_COUNTRIES } from "@/lib/config/shipping";
 import type { ShippingAddress } from "@/lib/types/order";
 
 interface ShippingFormProps {
@@ -26,8 +26,11 @@ export function ShippingForm({ onSubmit, isLoading }: ShippingFormProps) {
   };
 
   const update = (field: keyof ShippingAddress, value: string) => {
-    setAddress((prev) => ({ ...prev, [field]: value }));
+    setAddress((prev) =>
+      field === "country" ? { ...prev, country: value, state: "" } : { ...prev, [field]: value }
+    );
   };
+  const isUS = address.country === "US";
 
   const inputClass =
     "w-full px-4 py-3 border border-border bg-pearl text-ocean-deep font-body text-sm focus:outline-none focus:border-turquoise-deep transition-colors";
@@ -48,6 +51,24 @@ export function ShippingForm({ onSubmit, isLoading }: ShippingFormProps) {
           className={inputClass}
           placeholder="Full name"
         />
+      </div>
+
+      <div>
+        <label className="block text-xs font-body uppercase tracking-wider text-driftwood mb-1">
+          Country *
+        </label>
+        <select
+          required
+          value={address.country}
+          onChange={(e) => update("country", e.target.value)}
+          className={inputClass}
+        >
+          {CHECKOUT_COUNTRIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div>
@@ -92,36 +113,45 @@ export function ShippingForm({ onSubmit, isLoading }: ShippingFormProps) {
         </div>
         <div>
           <label className="block text-xs font-body uppercase tracking-wider text-driftwood mb-1">
-            State *
+            {isUS ? "State *" : "State / Province"}
           </label>
-          <select
-            required
-            value={address.state}
-            onChange={(e) => update("state", e.target.value)}
-            className={inputClass}
-          >
-            <option value="">Select state</option>
-            {US_STATES.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          {isUS ? (
+            <select
+              required
+              value={address.state}
+              onChange={(e) => update("state", e.target.value)}
+              className={inputClass}
+            >
+              <option value="">Select state</option>
+              {US_STATES.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              value={address.state}
+              onChange={(e) => update("state", e.target.value)}
+              className={inputClass}
+            />
+          )}
         </div>
       </div>
 
       <div className="w-1/2">
         <label className="block text-xs font-body uppercase tracking-wider text-driftwood mb-1">
-          ZIP Code *
+          {isUS ? "ZIP Code *" : "Postal Code *"}
         </label>
         <input
           type="text"
           required
-          pattern="[0-9]{5}(-[0-9]{4})?"
+          pattern={isUS ? "[0-9]{5}(-[0-9]{4})?" : undefined}
           value={address.postalCode}
           onChange={(e) => update("postalCode", e.target.value)}
           className={inputClass}
-          placeholder="00000"
+          placeholder={isUS ? "00000" : ""}
         />
       </div>
 

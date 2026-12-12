@@ -4,6 +4,7 @@ import Image from "next/image";
 import { getPublicArtworks } from "@/lib/blob-store";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { SoldLabel } from "@/components/cart/SoldLabel";
+import { isSmallPainting } from "@/lib/shipping-eligibility";
 import { FreeShippingTag } from "@/components/shipping/FreeShippingBadge";
 
 export const dynamic = "force-dynamic";
@@ -65,7 +66,7 @@ export default async function PrintsPage() {
                     {art.price ? (
                       <p className="text-turquoise text-sm mt-1 flex items-center gap-2">
                         <span>{'$'}{(art.price / 100).toLocaleString()}</span>
-                        {art.freeShipping && <FreeShippingTag />}
+                        {isSmallPainting(art) && <FreeShippingTag />}
                       </p>
                     ) : null}
                     {art.description && (

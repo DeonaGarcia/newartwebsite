@@ -73,8 +73,8 @@ export default function CheckoutPage() {
           method: "standard",
           methodLabel: data.shippingLabel,
           cost: data.shippingCost,
-          estimatedDaysMin: 5,
-          estimatedDaysMax: 10,
+          estimatedDaysMin: data.deliveryDays ? Math.max(1, data.deliveryDays - 2) : 5,
+          estimatedDaysMax: data.deliveryDays || 10,
           packages: [],
           warnings: [],
         };
@@ -110,7 +110,8 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
           shippingCost: selectedQuote.cost,
-          shippingMethod: selectedQuote.method,
+          shippingMethod: selectedQuote.methodLabel || selectedQuote.method,
+          address,
         }),
       });
 

@@ -76,3 +76,37 @@ export function evaluateShippingEligibility(opts: {
   };
 }
 
+
+// ─── Size class ──────────────────────────────────────────────────
+// Rule (Jul 8): paintings up to 24" x 28" ship free in the US. The size
+// string is the source of truth; the admin "Free Shipping" box is only
+// used when the size can't be read.
+const SMALL_MAX_SHORT_IN = 24;
+const SMALL_MAX_LONG_IN = 28;
+
+export function parseSizeInches(size: string | undefined | null): [number, number, number | null] | null {
+  if (!size) return null;
+  const nums = (size.match(/\d+(?:\.\d+)?/g) || []).map(Number).filter((n) => n > 0);
+  if (nums.length < 2) return null;
+  return [nums[0], nums[1], nums.length > 2 ? nums[2] : null];
+}
+
+export function isSmallPainting(art: {
+  size?: string;
+  freeShipping?: boolean;
+  canvas_width_in?: number;
+  canvas_height_in?: number;
+}): boolean {
+  let w = art.canvas_width_in;
+  let h = art.canvas_height_in;
+  if (!w || !h) {
+    const parsed = parseSizeInches(art.size);
+    if (parsed) [w, h] = parsed;
+  }
+  if (w && h) {
+    const short = Math.min(w, h);
+    const long = Math.max(w, h);
+    return short <= SMALL_MAX_SHORT_IN && long <= SMALL_MAX_LONG_IN;
+  }
+  return art.freeShipping === true;
+}

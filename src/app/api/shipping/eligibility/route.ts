@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPublicArtworks } from "@/lib/blob-store";
-import { evaluateShippingEligibility } from "@/lib/shipping-eligibility";
+import { quoteShipping } from "@/lib/shipping/quote";
 
 export const dynamic = "force-dynamic";
 
@@ -8,41 +7,20 @@ export const dynamic = "force-dynamic";
  * POST /api/shipping/eligibility
  * Body: { items: [{ productId, quantity }], address: ShippingAddress }
  *
- * Determines whether checkout can proceed automatically for this cart +
- * address, and at what shipping cost. See src/lib/shipping-eligibility.ts
- * for the underlying rules (international blocked, large paintings off the
- * Big Island get a $250 flat surcharge, everything else free).
+ * Returns the shipping price for this cart and address. See
+ * src/lib/shipping/quote.ts for the rules (free small paintings in the US,
+ * free on the Big Island, live UPS/FedEx rates via EasyPost otherwise).
  */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const items: Array<{ productId: string }> = body.items || [];
-    const address = body.address || {};
-
-    const [originals, prints] = await Promise.all([
-      getPublicArtworks("original"),
-      getPublicArtworks("print"),
-    ]);
-    const all = [...originals, ...prints];
-
-    const hasLargeItem = items.some((item) => {
-      const artwork = all.find((a) => a.id === item.productId);
-      return artwork ? !artwork.freeShipping : false;
-    });
-
-    const result = evaluateShippingEligibility({
-      hasLargeItem,
-      country: address.country,
-      zip: address.postalCode,
-    });
-
+    const result = await quoteShipping(body.items || [], body.address || {});
     return NextResponse.json(result);
   } catch (error) {
-    console.error("Shipping eligibility check failed:", error);
+    console.error("Shipping quote failed:", error);
     return NextResponse.json(
-      { error: "Failed to determine shipping eligibility" },
+      { error: "Failed to determine shipping" },
       { status: 500 }
     );
   }
 }
-
