@@ -15,6 +15,8 @@ export function getStripe(): Stripe {
     _stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
       apiVersion: "2025-04-30.basil" as any,
       typescript: true,
+      // fetch works on Cloudflare Workers and on Node.
+      httpClient: Stripe.createFetchHttpClient(),
     });
   }
   return _stripe;
