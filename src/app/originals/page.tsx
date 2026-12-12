@@ -3,6 +3,7 @@ import { ArtworkPhotos } from "@/components/artwork/ArtworkPhotos";
 import { getRoomPhoto } from "@/lib/room-photos";
 import { getPublicArtworks } from "@/lib/blob-store";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { SoldLabel } from "@/components/cart/SoldLabel";
 import { FreeShippingTag } from "@/components/shipping/FreeShippingBadge";
 import { SITE_URL, absoluteUrl } from "@/lib/site-url";
 
@@ -106,7 +107,11 @@ export default async function OriginalsPage() {
                       </p>
                     )}
                   </div>
-                  <AddToCartButton productId={art.id} type="original" disabled={art.status !== "available"} />
+                  {art.status === "sold" ? (
+                    <SoldLabel />
+                  ) : (
+                    <AddToCartButton productId={art.id} type="original" disabled={art.status !== "available"} />
+                  )}
                 </div>
               </div>
             ))}

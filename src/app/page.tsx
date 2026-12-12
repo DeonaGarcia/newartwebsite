@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getPublicArtworks } from "@/lib/blob-store";
 import { EmailSignup } from "@/components/EmailSignup";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { SoldLabel } from "@/components/cart/SoldLabel";
 
 export const dynamic = "force-dynamic";
 
@@ -100,11 +101,15 @@ export default async function HomePage() {
                         </p>
                       ) : null}
                     </div>
-                    <AddToCartButton
-                      productId={artwork.id}
-                      type="original"
-                      disabled={artwork.status !== "available"}
-                    />
+                    {artwork.status === "sold" ? (
+                      <SoldLabel />
+                    ) : (
+                      <AddToCartButton
+                        productId={artwork.id}
+                        type="original"
+                        disabled={artwork.status !== "available"}
+                      />
+                    )}
                   </div>
                 </div>
               ))}

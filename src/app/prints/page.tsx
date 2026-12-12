@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { getPublicArtworks } from "@/lib/blob-store";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { SoldLabel } from "@/components/cart/SoldLabel";
 import { FreeShippingTag } from "@/components/shipping/FreeShippingBadge";
 
 export const dynamic = "force-dynamic";
@@ -73,7 +74,11 @@ export default async function PrintsPage() {
                       </p>
                     )}
                   </div>
-                  <AddToCartButton productId={art.id} type="print" disabled={art.status !== "available"} />
+                  {art.status === "sold" ? (
+                    <SoldLabel />
+                  ) : (
+                    <AddToCartButton productId={art.id} type="print" disabled={art.status !== "available"} />
+                  )}
                 </div>
               </div>
             ))}
