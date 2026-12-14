@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import { artworks } from "@/lib/artworks";
-import type { CartItem, CartContextValue } from "@/lib/types/cart";
+import type { CartItem, CartContextValue, CartItemDetails } from "@/lib/types/cart";
 
 const STORAGE_KEY = "dh_cart";
 
@@ -29,9 +29,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored) as CartItem[];
-        // Validate items still exist in artworks
-        const valid = parsed.filter((item) =>
-          artworks.some((a) => a.id === item.productId)
+        // Keep items that carry their own details (live paintings) or are
+        // in the old static list. Drop old entries saved before titles were
+        // stored, since they showed stale names.
+        const valid = parsed.filter(
+          (item) =>
+            item.price > 0 || artworks.some((a) => a.id === item.productId)
         );
         setItems(valid);
       }
@@ -49,8 +52,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items, isLoading]);
 
   const addItem = useCallback(
-    (productId: string) => {
-      const artwork = artworks.find((a) => a.id === productId);
+    (productId: string, details?: CartItemDetails) => {
+      const stat = artworks.find((a) => a.id === productId);
+      const artwork = details
+        ? { ...details, price: details.price ?? 0 }
+        : stat
+        ? { title: stat.title, imageUrl: `/art/${stat.file}`, price: 0, type: stat.type }
+        : null;
       if (!artwork) return;
 
       setItems((prev) => {
@@ -73,8 +81,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
             productId,
             quantity: 1,
             title: artwork.title,
-            imageUrl: `/art/${artwork.file}`,
-            price: 0, // will be resolved from DB at checkout
+            imageUrl: artwork.imageUrl,
+            price: artwork.price, // checked again on the server at checkout
             type: artwork.type,
           },
         ];

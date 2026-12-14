@@ -63,7 +63,7 @@ export default async function OriginalsPage() {
                       </p>
                     )}
                   </div>
-                  <AddToCartButton productId={art.id} type="original" disabled={art.status !== "available"} />
+                  <AddToCartButton productId={art.id} type="original" disabled={art.status !== "available"} details={{ title: art.title, imageUrl: art.imageUrl, price: art.price, type: "original" }} />
                 </div>
               </div>
             ))}
