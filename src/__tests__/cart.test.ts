@@ -43,21 +43,19 @@ describe("calculateSubtotal", () => {
 // ─── Tax Calculation ────────────────────────────────────────
 
 describe("calculateTax", () => {
-  it("calculates Hawaii GET at 4.712%", () => {
-    const result = calculateTax(100000); // $1000
-    expect(result.taxRate).toBe(0.04712);
-    expect(result.taxAmount).toBe(4712); // $47.12
+  it("charges 4.5% Hawaii GET on Hawaii orders", () => {
+    const result = calculateTax(38000, "HI"); // $380
+    expect(result.taxRate).toBe(0.045);
+    expect(result.taxAmount).toBe(1710); // $17.10
   });
 
-  it("rounds to nearest cent", () => {
-    const result = calculateTax(33333); // $333.33
-    // 33333 × 0.04712 = 1570.66... → rounds to 1571
-    expect(result.taxAmount).toBe(Math.round(33333 * 0.04712));
+  it("charges no tax on orders shipping outside Hawaii", () => {
+    expect(calculateTax(38000, "CA").taxAmount).toBe(0);
+    expect(calculateTax(38000, "").taxAmount).toBe(0);
   });
 
   it("returns 0 for $0 subtotal", () => {
-    const result = calculateTax(0);
-    expect(result.taxAmount).toBe(0);
+    expect(calculateTax(0, "HI").taxAmount).toBe(0);
   });
 });
 

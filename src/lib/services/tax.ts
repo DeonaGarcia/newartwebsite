@@ -1,12 +1,7 @@
 /**
  * Tax Calculator
- * Hawaii General Excise Tax (GET) applied to all orders.
- * Note: Hawaii GET is imposed on the seller, not the buyer,
- * but sellers typically pass it through. Rate = 4.712% on Oahu,
- * 4.166% elsewhere. Using 4.712% as default (conservative).
- *
- * For art sold online, Hawaii GET applies to the seller's gross income.
- * No destination-based sales tax since we're in Hawaii.
+ * Hawaii GET at 4.5%, charged only on orders shipping to Hawaii.
+ * Orders shipping outside Hawaii are charged no tax.
  */
 
 import { HAWAII_TAX_RATE } from "@/lib/config/shipping";
@@ -18,17 +13,25 @@ export interface TaxCalculation {
   taxLabel: string;
 }
 
+/** True when a shipping state is Hawaii ("HI" or "Hawaii"). */
+export function isHawaii(state?: string | null): boolean {
+  const s = (state || "").trim().toUpperCase();
+  return s === "HI" || s === "HAWAII";
+}
+
 /**
- * Calculate tax on an order.
- * Hawaii GET applies regardless of destination (it's on the seller).
+ * Calculate tax on an order for the given shipping state.
  */
-export function calculateTax(subtotalCents: number): TaxCalculation {
-  const taxAmount = Math.round(subtotalCents * HAWAII_TAX_RATE);
+export function calculateTax(
+  subtotalCents: number,
+  shipState?: string | null
+): TaxCalculation {
+  const rate = isHawaii(shipState) ? HAWAII_TAX_RATE : 0;
   return {
     subtotal: subtotalCents,
-    taxRate: HAWAII_TAX_RATE,
-    taxAmount,
-    taxLabel: "Hawaii GET (4.712%)",
+    taxRate: rate,
+    taxAmount: Math.round(subtotalCents * rate),
+    taxLabel: "Hawaii GET (4.5%)",
   };
 }
 

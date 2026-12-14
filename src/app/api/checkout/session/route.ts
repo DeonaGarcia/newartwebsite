@@ -21,7 +21,7 @@ import type { CartItem } from "@/lib/types/cart";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { items, shippingCost, shippingMethod } = body;
+    const { items, shippingCost, shippingMethod, address } = body;
 
     if (!items || items.length === 0) {
       return NextResponse.json({ error: "Cart items required" }, { status: 400 });
@@ -92,8 +92,9 @@ export async function POST(req: NextRequest) {
       0
     );
 
-    // Calculate tax
-    const tax = calculateTax(subtotal);
+    // Tax: 4.5% Hawaii GET only when shipping to Hawaii
+    const shipState: string = address?.state || "";
+    const tax = calculateTax(subtotal, shipState);
 
     const orderId = uuid();
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://newartwebsite.vercel.app";
@@ -122,6 +123,7 @@ export async function POST(req: NextRequest) {
         shippingCost: String(shippingCost),
         subtotal: String(subtotal),
         taxAmount: String(tax.taxAmount),
+        shipState,
       },
     });
 
