@@ -102,8 +102,9 @@ export async function POST(req: NextRequest) {
       0
     );
 
-    // Calculate tax
-    const tax = calculateTax(subtotal);
+    // Tax: 4.5% Hawaii GET only when shipping to Hawaii
+    const shipState: string = shippingCountry === "US" ? address?.state || "" : "";
+    const tax = calculateTax(subtotal, shipState);
 
     const orderId = uuid();
     // Send buyers back to the address they bought from.
@@ -134,6 +135,7 @@ export async function POST(req: NextRequest) {
         shippingCost: String(shippingCost),
         subtotal: String(subtotal),
         taxAmount: String(tax.taxAmount),
+        shipState,
       },
     });
 

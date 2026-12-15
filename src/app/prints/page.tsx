@@ -78,7 +78,7 @@ export default async function PrintsPage() {
                   {art.status === "sold" ? (
                     <SoldLabel />
                   ) : (
-                    <AddToCartButton productId={art.id} type="print" disabled={art.status !== "available"} />
+                    <AddToCartButton productId={art.id} type="print" disabled={art.status !== "available"} details={{ title: art.title, imageUrl: art.imageUrl, price: art.price, type: "print" }} />
                   )}
                 </div>
               </div>

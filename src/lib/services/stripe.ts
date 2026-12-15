@@ -78,7 +78,7 @@ export async function createCheckoutSession(params: {
       price_data: {
         currency: "usd",
         product_data: {
-          name: "Hawaii GET (4.712%)",
+          name: "Hawaii GET (4.5%)",
         },
         unit_amount: params.taxAmount,
       },

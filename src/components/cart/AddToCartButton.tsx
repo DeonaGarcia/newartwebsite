@@ -1,12 +1,14 @@
 "use client";
 
 import { useCart } from "./CartProvider";
+import type { CartItemDetails } from "@/lib/types/cart";
 
 interface AddToCartButtonProps {
   productId: string;
   type: "original" | "print";
   disabled?: boolean;
   className?: string;
+  details?: CartItemDetails;
 }
 
 export function AddToCartButton({
@@ -14,6 +16,7 @@ export function AddToCartButton({
   type,
   disabled,
   className,
+  details,
 }: AddToCartButtonProps) {
   const { addItem, items } = useCart();
   const inCart = items.some((i) => i.productId === productId);
@@ -23,7 +26,7 @@ export function AddToCartButton({
 
   return (
     <button
-      onClick={() => addItem(productId)}
+      onClick={() => addItem(productId, details)}
       disabled={disabled || isOriginalInCart}
       className={
         className ||

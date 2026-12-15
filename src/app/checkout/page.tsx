@@ -7,6 +7,7 @@ import { ShippingOptions } from "@/components/checkout/ShippingOptions";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
 import { CartItem } from "@/components/cart/CartItem";
 import Link from "next/link";
+import { calculateTax } from "@/lib/services/tax";
 import type { ShippingAddress } from "@/lib/types/order";
 import type { ShippingQuote } from "@/lib/types/shipping";
 
@@ -25,13 +26,15 @@ export default function CheckoutPage() {
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Calculate tax when subtotal is known
+  // Tax: 4.5% Hawaii GET only when shipping to Hawaii, none elsewhere.
+  // Shown once the shipping address is entered.
   useEffect(() => {
-    if (subtotal > 0) {
-      // Hawaii GET Hawaii sales tax 4.5%
-      setTaxAmount(Math.round(subtotal * 0.045));
+    if (subtotal > 0 && address) {
+      setTaxAmount(calculateTax(subtotal, (address.country || "US").toUpperCase() === "US" ? address.state : "").taxAmount);
+    } else {
+      setTaxAmount(null);
     }
-  }, [subtotal]);
+  }, [subtotal, address]);
 
   if (itemCount === 0) {
     return (

@@ -9,8 +9,8 @@ export const OZ_PER_POUND = 16;
 /** Default origin zip (Kailua-Kona, HI) */
 export const DEFAULT_ORIGIN_ZIP = "96740";
 
-/** Hawaii GET tax rate (4.712%) */
-export const HAWAII_TAX_RATE = 0.04712;
+/** Hawaii GET tax rate (4.5%), charged only on orders shipping to Hawaii */
+export const HAWAII_TAX_RATE = 0.045;
 
 /** Maximum items per cart */
 export const MAX_CART_ITEMS = 20;

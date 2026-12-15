@@ -108,6 +108,7 @@ export default async function HomePage() {
                         productId={artwork.id}
                         type="original"
                         disabled={artwork.status !== "available"}
+                      details={{ title: artwork.title, imageUrl: artwork.imageUrl, price: artwork.price, type: "original" }}
                       />
                     )}
                   </div>

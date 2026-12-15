@@ -44,10 +44,18 @@ export interface CartContextValue {
   subtotal: number;
   isOpen: boolean;
   isLoading: boolean;
-  addItem: (productId: string) => void;
+  addItem: (productId: string, details?: CartItemDetails) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
   openCart: () => void;
   closeCart: () => void;
+}
+
+/** Live painting details passed from the page, so the cart shows the current title, photo and price. */
+export interface CartItemDetails {
+  title: string;
+  imageUrl: string;
+  price?: number;            // in cents
+  type: "original" | "print";
 }
