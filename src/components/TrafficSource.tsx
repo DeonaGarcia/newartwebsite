@@ -10,12 +10,14 @@ export function TrafficSource() {
     try {
       const q = new URLSearchParams(location.search);
       const utm = q.get("utm_source");
-      let source = "";
-      if (utm) source = cleanSource(utm);
-      else if (document.referrer) {
+      // A referring platform beats a generic "buffer" tag (Buffer can add its own name as utm_source).
+      let fromRef = "";
+      if (document.referrer) {
         const host = new URL(document.referrer).host;
-        if (host && host !== location.host && !/(^|\.)stripe\.com$/.test(host)) source = sourceFromHost(host);
+        if (host && host !== location.host && !/(^|\.)stripe\.com$/.test(host)) fromRef = sourceFromHost(host);
       }
+      const tagged = utm ? cleanSource(utm) : "";
+      const source = tagged && !(tagged === "buffer" && fromRef) ? tagged : fromRef;
       const has = document.cookie.split("; ").some((c) => c.startsWith(`${SOURCE_COOKIE}=`));
       if (source || !has) {
         const campaign = (q.get("utm_campaign") ?? "").replace(/[|;]/g, "").slice(0, 80);
