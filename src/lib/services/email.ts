@@ -69,6 +69,7 @@ export interface OrderEmailData {
   shippingMethod: string;
   taxAmount: number; // cents
   total: number; // cents
+  source?: string; // where the buyer came from (Pinterest, Instagram, Etsy...)
   shippingAddress: {
     name: string;
     line1: string;
@@ -146,6 +147,7 @@ export async function sendAdminOrderAlert(order: OrderEmailData): Promise<void> 
         <tbody>${itemsRowsHtml(order.items)}</tbody>
       </table>
       <p><strong>Total: ${formatCents(order.total)}</strong> (shipping: ${order.shippingMethod})</p>
+      <p>Came from: <strong>${(order.source || "not tracked").replace(/[^a-z0-9._ -]/gi, "")}</strong></p>
       <p>${addressHtml(order.shippingAddress)}</p>
     </div>
   `;

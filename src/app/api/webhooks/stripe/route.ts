@@ -158,6 +158,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       shippingMethod: metadata.shippingMethod || "standard",
       taxAmount: parseInt(metadata.taxAmount || "0"),
       total: session.amount_total || 0,
+      source: metadata.source || "",
       shippingAddress,
     };
 

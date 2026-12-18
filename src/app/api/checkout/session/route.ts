@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { v4 as uuid } from "uuid";
 import { getPublicArtworks } from "@/lib/blob-store";
 import type { CartItem } from "@/lib/types/cart";
+import { SOURCE_COOKIE, parseSourceCookie } from "@/lib/trafficSource";
 
 /**
  * POST /api/checkout/session
@@ -124,6 +125,9 @@ export async function POST(req: NextRequest) {
         subtotal: String(subtotal),
         taxAmount: String(tax.taxAmount),
         shipState,
+        // Where the buyer came from (Pinterest, Instagram, Etsy...), set by components/TrafficSource.tsx.
+        source: parseSourceCookie(req.cookies.get(SOURCE_COOKIE)?.value).source,
+        campaign: parseSourceCookie(req.cookies.get(SOURCE_COOKIE)?.value).campaign,
       },
     });
 
