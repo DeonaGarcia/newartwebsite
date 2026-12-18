@@ -5,6 +5,7 @@ import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
+import { TrafficSource } from "@/components/TrafficSource";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -106,6 +107,7 @@ export default function RootLayout({
           <Footer />
           <CartDrawer />
         </CartProvider>
+        <TrafficSource />
       </body>
     </html>
   );
